@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Loan Payoff Planner</title>
+<meta name="claude:search" content="A personal debt payoff planner. You enter loans, EMIs, interest rates, income and expenses, then compare payoff strategies such as avalanche and snowball with extra monthly payments. It shows the debt-free date, interest saved and money-saving ideas. Looks like a clean mobile finance dashboard.">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0f6b52">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--tx:#1d1d1b;--mu:#6b6a64;--bd:#e3e1d8;--ac:#0f6b52;--bad:#b3261e;--ok:#0f6b52;--warn:#a15c00;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141413;--card:#1e1e1c;--tx:#efede6;--mu:#9d9b92;--bd:#33322e;--ac:#4cc2a0;--bad:#ff8a80;--ok:#4cc2a0;--warn:#f0b35a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#141413;--card:#1e1e1c;--tx:#efede6;--mu:#9d9b92;--bd:#33322e;--ac:#4cc2a0;--bad:#ff8a80;--ok:#4cc2a0;--warn:#f0b35a;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;padding:16px}
+main{max-width:640px;margin:0 auto}
+h1{font-size:22px;margin:4px 0 2px}h2{font-size:16px;margin:22px 0 8px}
+.sub,.note{color:var(--mu);font-size:13px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin:10px 0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.k{font-size:12px;color:var(--mu)}.v{font-size:20px;font-weight:650}
+.bad{color:var(--bad)}.ok{color:var(--ok)}.warn{color:var(--warn)}
+label{display:block;font-size:12px;color:var(--mu);margin-bottom:2px}
+input[type=number],input[type=text]{width:100%;padding:8px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit}
+input[type=range]{width:100%;accent-color:var(--ac)}
+.loan .grid{grid-template-columns:repeat(4,1fr);gap:8px}
+.loan input[type=text]{font-weight:600;margin-bottom:8px}
+@media (max-width:420px){.loan .grid{grid-template-columns:1fr 1fr}}
+.tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:99px;border:1px solid var(--bd);color:var(--mu)}
+.best{border-color:var(--ac);border-width:2px}
+.chart{overflow-x:auto}
+ul{padding-left:18px;margin:6px 0}li{margin:6px 0}
+.row{display:flex;justify-content:space-between;gap:8px}
+</style>
+</head>
+<body>
+<main>
+<h1>Loan Payoff Planner</h1>
+<p class="sub">Numbers are copied from your diary (12 Feb 2025). Edit any field to match your latest statements.</p>
+
+<div class="card">
+<div class="grid">
+<div><label>Monthly income (₹)</label><input type="number" id="inc" value="50000"></div>
+<div><label>Rent (₹)</label><input type="number" id="rent" value="6500"></div>
+<div><label>Other expenses (₹)</label><input type="number" id="oth" value="3000"></div>
+<div><label>Total EMIs (₹)</label><div class="v" id="temi">–</div></div>
+</div>
+<div id="summ" style="margin-top:12px"></div>
+</div>
+
+<h2>Your loans</h2>
+<div id="loans"></div>
+<p class="note">The gold loan EMI is read as ₹1,400 (about interest-only). If it is really ₹14,000, change it above. Balances and months left are from Feb 2025, so please update them for today.</p>
+
+<h2>Extra payment per month</h2>
+<div class="card">
+<div class="row"><span class="k">Extra you can add toward loans</span><b id="exv">₹5,000</b></div>
+<input type="range" id="ex" min="0" max="30000" step="500" value="5000">
+<p class="note">Freed-up EMIs are rolled into the next loan automatically.</p>
+</div>
+
+<h2>Strategy comparison</h2>
+<div id="cmp"></div>
+<div class="card chart"><div class="k" style="margin-bottom:6px">Total debt over time (months)</div><svg id="svg" viewBox="0 0 560 220" width="100%" role="img" aria-label="Total debt over time chart"></svg>
+<div class="note"><span style="color:var(--mu)">━</span> Current plan &nbsp; <span class="ok">━</span> Avalanche with extra</div></div>
+
+<h2>Loan in your wife’s name</h2>
+<div class="card">
+<div class="row"><span class="k">Loan amount</span><b id="wav">₹5,50,000</b></div>
+<input type="range" id="wa" min="300000" max="700000" step="25000" value="550000">
+<div class="grid" style="margin-top:10px">
+<div><label>Rate % (13–15)</label><input type="number" id="wr" value="14" step="0.25"></div>
+<div><label>Tenure (months)</label><input type="number" id="wt" value="60"></div>
+<div><label>Processing fee %</label><input type="number" id="wf" value="2" step="0.25"></div>
+<div><label>Foreclosure charge %</label><input type="number" id="wc" value="2" step="0.25"></div>
+</div></div>
+<div id="wres"></div>
+
+<h2>If you take a new loan</h2>
+<div class="card"><div class="grid">
+<div><label>New loan rate %</label><input type="number" id="nr" value="11" step="0.25"></div>
+<div><label>Tenure (months)</label><input type="number" id="nt" value="48"></div>
+<div><label>Processing fee %</label><input type="number" id="nf" value="2" step="0.25"></div>
+<div><label>Foreclosure charge % (old loans)</label><input type="number" id="nc" value="2" step="0.25"></div>
+</div><p class="note">Use the real quote you get. Foreclosure charges differ by lender, so check each one (floating-rate loans are often free).</p></div>
+<div id="nlres"></div>
+
+<h2>Ideas to reduce monthly cost</h2>
+<div class="card"><ul id="ideas"></ul></div>
+<p class="note">General guidance, not financial advice. Check foreclosure charges and balance-transfer fees with each lender first.</p>
+</main>
+<script>
+var loans=[
+{n:"Bajaj",bal:254514,r:23,emi:8742,t:43},
+{n:"HDFC Personal",bal:353977,r:12.5,emi:14206,t:29},
+{n:"HDFC Loan 2",bal:415016,r:11.75,emi:12854,t:39},
+{n:"Cred",bal:144596,r:13.99,emi:4229,t:44},
+{n:"HDFC Gold",bal:103000,r:14,emi:1400,t:40}];
+var $=function(i){return document.getElementById(i)};
+var inr=function(x){return "₹"+Math.round(x).toLocaleString("en-IN")};
+function sim(strat,extra,src){
+var L=(src||loans).map(function(l){return{n:l.n,b:l.bal,r:l.r,e:l.emi}});
+var m=0,int=0,ser=[L.reduce(function(s,l){return s+l.b},0)],ord=[];
+while(ser[ser.length-1]>1&&m<600){
+m++;var pool=extra;
+L.forEach(function(l){if(l.b<=0.5)return;var i=l.b*l.r/1200;l.b+=i;int+=i;l.b-=Math.min(l.e,l.b)});
+L.forEach(function(l){if(l.b<=0.5){if(!l.d){l.d=m;ord.push(l.n+" ("+m+"m)")}l.b=0;pool+=l.e}});
+if(strat!=="none"){
+var a=L.filter(function(l){return l.b>0.5});
+a.sort(function(x,y){return strat==="av"?y.r-x.r:x.b-y.b});
+a.forEach(function(l){var p=Math.min(pool,l.b);l.b-=p;pool-=p});
+L.forEach(function(l){if(l.b<=0.5&&!l.d){l.d=m;l.b=0;ord.push(l.n+" ("+m+"m)")}});
+}
+ser.push(L.reduce(function(s,l){return s+l.b},0));
+}
+return{m:m,int:int,ser:ser,ord:ord,capped:m>=600};
+}
+function dt(m){var d=new Date();d.setMonth(d.getMonth()+m);return d.toLocaleDateString("en-IN",{month:"short",year:"numeric"})}
+function drawLoans(){
+$("loans").innerHTML=loans.map(function(l,i){return '<div class="card loan"><input type="text" value="'+l.n+'" data-i="'+i+'" data-f="n"><div class="grid">'+
+[["Balance","bal"],["Rate %","r"],["EMI","emi"],["Months left","t"]].map(function(f){return '<div><label>'+f[0]+'</label><input type="number" value="'+l[f[1]]+'" data-i="'+i+'" data-f="'+f[1]+'"></div>'}).join("")+'</div></div>'}).join("");
+$("loans").oninput=function(e){var t=e.target,i=t.dataset.i;if(i==null)return;loans[i][t.dataset.f]=t.dataset.f==="n"?t.value:(+t.value||0);calc()};
+}
+function calc(){
+var inc=+$("inc").value||0,rent=+$("rent").value||0,oth=+$("oth").value||0,ex=+$("ex").value;
+$("exv").textContent=inr(ex);
+var emis=loans.reduce(function(s,l){return s+l.emi},0),debt=loans.reduce(function(s,l){return s+l.bal},0);
+var left=inc-emis-rent-oth,dti=inc?emis/inc*100:0;
+$("temi").textContent=inr(emis);
+$("summ").innerHTML='<div class="grid"><div><div class="k">Left after all payments</div><div class="v '+(left<0?"bad":"ok")+'">'+inr(left)+'</div></div><div><div class="k">EMIs as % of income</div><div class="v '+(dti>50?"bad":dti>40?"warn":"ok")+'">'+dti.toFixed(0)+'%</div></div><div><div class="k">Total outstanding</div><div class="v">'+inr(debt)+'</div></div><div><div class="k">Wtd. avg interest</div><div class="v">'+(debt?loans.reduce(function(s,l){return s+l.bal*l.r},0)/debt:0).toFixed(1)+'%</div></div></div>'+
+(left<0?'<p class="bad" style="margin:10px 0 0">You are short by '+inr(-left)+' every month. Fix this first, by trimming costs or consolidating, before using extra payments.</p>':'');
+var base=sim("none",0),av=sim("av",ex),sn=sim("sn",ex);
+function card(t,r,best,tag){var sv=base.int-r.int,fin=r.capped?"600+ months":dt(r.m);return '<div class="card'+(best?" best":"")+'"><div class="row"><b>'+t+'</b><span class="tag">'+tag+'</span></div><div class="grid" style="margin-top:8px"><div><div class="k">Debt-free</div><div class="v">'+fin+'</div><div class="k">'+r.m+' months</div></div><div><div class="k">Total interest</div><div class="v">'+inr(r.int)+'</div>'+(sv>1?'<div class="k ok">saves '+inr(sv)+'</div>':'')+'</div></div><div class="note" style="margin-top:6px">Order: '+r.ord.join(" → ")+'</div></div>'}
+var bestAv=av.int<=sn.int;
+$("cmp").innerHTML=card("Current plan (no extra)",base,false,"baseline")+card("Avalanche: highest rate first",av,bestAv,"saves most interest")+card("Snowball: smallest balance first",sn,!bestAv,"quick wins");
+chart(base.ser,av.ser);wl();scen();
+ideas(left,ex,av,base);
+}
+function wlCalc(A,rate,ten,fee,fc,ex){
+var r=rate/1200,e=r?A*r/(1-Math.pow(1+r,-ten)):A/ten;
+var net=A*(1-fee/100),cl=[],kp=[],fcs=0;
+loans.slice().sort(function(a,b){return b.r-a.r}).forEach(function(l){var need=l.bal*(1+fc/100);if(l.r>rate&&need<=net){net-=need;fcs+=l.bal*fc/100;cl.push(l)}else kp.push({n:l.n,bal:l.bal,r:l.r,emi:l.emi})});
+kp.sort(function(a,b){return b.r-a.r});
+var left=net,lt=null;
+if(left>0&&kp.length){var p=Math.min(left,kp[0].bal);kp[0].bal-=p;left-=p;lt=kp[0].n}
+var s=sim("av",ex,kp.concat([{n:"Wife loan",bal:A,r:rate,emi:e}]));
+var ke=kp.filter(function(l){return l.bal>0.5}).reduce(function(a,l){return a+l.emi},0);
+return{A:A,e:e,cl:cl,kp:kp,left:left,lt:lt,s:s,cost:s.int+A*fee/100+fcs,tot:ke+e};
+}
+function wl(){
+var A=+$("wa").value,rate=+$("wr").value||0,ten=Math.max(1,+$("wt").value||1),fee=+$("wf").value||0,fc=+$("wc").value||0,ex=+$("ex").value;
+$("wav").textContent=inr(A);
+var inc=+$("inc").value||0,fixed=(+$("rent").value||0)+(+$("oth").value||0);
+var oldTot=loans.reduce(function(s,l){return s+l.emi},0),cur=sim("av",ex);
+var c=wlCalc(A,rate,ten,fee,fc,ex),sv=cur.int-c.cost,ok=sv>0,left=inc-fixed-c.tot;
+var opts=[500000,550000,600000,650000,700000].map(function(a){var o=wlCalc(a,rate,ten,fee,fc,ex);return{a:a,o:o,sv:cur.int-o.cost}});
+var bo=opts.reduce(function(m,x){return x.sv>m.sv?x:m},opts[0]);
+var h='<div class="card '+(ok?'best':'')+'"><b class="'+(ok?'ok':'bad')+'">'+(ok?'Worth it: saves about '+inr(sv)+' in total cost':'Not worth it: costs about '+inr(-sv)+' more')+'</b>';
+h+='<div class="grid" style="margin-top:10px"><div><div class="k">Clear these loans</div><div class="v" style="font-size:16px">'+(c.cl.length?c.cl.map(function(l){return l.n}).join(', '):'None')+'</div></div>'+
+'<div><div class="k">Wife’s loan EMI</div><div class="v">'+inr(c.e)+'</div></div>'+
+'<div><div class="k">All EMIs / month</div><div class="v">'+inr(oldTot)+' → '+inr(c.tot)+'</div></div>'+
+'<div><div class="k">Left after bills</div><div class="v '+(left<0?'bad':'ok')+'">'+inr(left)+'</div></div>'+
+'<div><div class="k">Debt-free</div><div class="v">'+(c.s.capped?'600+ mo':dt(c.s.m))+'</div><div class="k">now: '+dt(cur.m)+'</div></div>'+
+'<div><div class="k">Interest + fees</div><div class="v">'+inr(c.cost)+'</div><div class="k">now: '+inr(cur.int)+'</div></div></div>';
+if(c.left>1000)h+='<p class="warn" style="margin:10px 0 0">'+inr(c.left)+' is left after clearing the loans above'+(c.lt?'. It prepays '+c.lt+', which costs less than '+rate+'%, so you lose money on it':'')+'. Borrow less.</p>';
+if(left<0)h+='<p class="bad" style="margin:10px 0 0">Your monthly budget goes negative. Lengthen the tenure or borrow less.</p>';
+h+='</div><div class="card"><div class="k" style="margin-bottom:6px">Compare amounts at '+rate+'% for '+ten+' months</div>'+opts.map(function(x){return '<div class="row" style="margin:4px 0"><span>'+inr(x.a)+(x===bo&&x.sv>0?' <span class="tag ok">best</span>':'')+'</span><span>EMI '+inr(x.o.e)+' · '+x.o.cl.length+' cleared · <b class="'+(x.sv>0?'ok':'bad')+'">'+(x.sv>0?'+':'−')+inr(Math.abs(x.sv))+'</b></span></div>'}).join('')+'<p class="note">Right column: total saved (+) or lost (−) against your current plan.</p></div>';
+h+='<div class="card"><b>Your plan</b><ul><li>Get foreclosure quotes from '+(c.cl.length?c.cl.map(function(l){return l.n}).join(', '):'your lenders')+' before applying.</li><li>Shop for the lowest rate for your wife with at least 3 lenders. Each 1% is worth about '+inr(A*0.01*0.55)+' a year. Choose one with no part-prepayment charge.</li><li>When the money arrives, foreclose these loans on the same day: '+(c.cl.length?c.cl.map(function(l){return l.n}).join(', '):'none')+'.</li><li>Keep paying '+(c.kp.length?c.kp.filter(function(l){return l.bal>0.5}).map(function(l){return l.n}).join(', '):'no other loans')+' as normal, then prepay the highest rate first with your '+inr(ex)+' extra plus the monthly EMI you save.</li><li>Remember it is your wife’s legal liability. A missed EMI hurts her credit score, so set up auto-debit.</li></ul></div>';
+$("wres").innerHTML=h;
+}
+var sel=null;
+function scenCost(mask,rate,ten,fee,fc,ex){
+var cl=[],kp=[],bs=0;
+loans.forEach(function(l,i){if(mask[i]){cl.push(l);bs+=l.bal}else kp.push(l)});
+if(!cl.length)return null;
+var P=bs*(1+fc/100)/(1-fee/100),r=rate/1200;
+var e=r?P*r/(1-Math.pow(1+r,-ten)):P/ten;
+var s=sim("av",ex,kp.concat([{n:"New loan",bal:P,r:rate,emi:e}]));
+var ke=kp.reduce(function(a,l){return a+l.emi},0);
+return{P:P,e:e,s:s,cost:s.int+(P-bs),tot:ke+e,cl:cl,kp:kp};
+}
+function scen(){
+var rate=+$("nr").value||0,ten=Math.max(1,+$("nt").value||1),fee=+$("nf").value||0,fc=+$("nc").value||0,ex=+$("ex").value;
+var n=loans.length,inc=+$("inc").value||0,fixed=(+$("rent").value||0)+(+$("oth").value||0);
+if(!sel||sel.length!==n)sel=loans.map(function(l){return l.r>rate+1});
+var cur=sim("av",ex),oldTot=loans.reduce(function(s,l){return s+l.emi},0);
+var best=null,bm=null;
+for(var k=1;k<Math.pow(2,n);k++){var m=loans.map(function(l,i){return !!(k>>i&1)});var c=scenCost(m,rate,ten,fee,fc,ex);if(c&&!c.s.capped&&(!best||c.cost<best.cost)){best=c;bm=m}}
+var c=scenCost(sel,rate,ten,fee,fc,ex);
+var h='<div class="card"><div class="k" style="margin-bottom:6px">Pick the loans the new loan will clear</div>'+loans.map(function(l,i){return '<label style="display:flex;gap:8px;align-items:center;font-size:14px;color:var(--tx);margin:6px 0"><input type="checkbox" data-s="'+i+'"'+(sel[i]?' checked':'')+'> '+l.n+' · '+l.r+'% · '+inr(l.bal)+(bm&&bm[i]?' <span class="tag ok">best combo</span>':'')+'</label>'}).join("")+(bm?'<button id="usebest" style="margin-top:6px;padding:8px 12px;border-radius:8px;border:1px solid var(--ac);background:none;color:var(--ac);font:inherit">Use the best combination</button>':'<p class="note">At these terms no combination beats your current plan.</p>')+'</div>';
+if(!c){h+='<div class="card note">Select at least one loan.</div>'}else{
+var sv=cur.cost===undefined?cur.int-c.cost:cur.int-c.cost,left=inc-fixed-c.tot,ok=sv>0;
+h+='<div class="card '+(ok?'best':'')+'"><b class="'+(ok?'ok':'bad')+'">'+(ok?'Worth it: saves about '+inr(sv):'Not worth it: costs about '+inr(-sv)+' more')+' in total cost</b><div class="grid" style="margin-top:10px">'+
+'<div><div class="k">New loan needed</div><div class="v">'+inr(c.P)+'</div></div>'+
+'<div><div class="k">New EMI</div><div class="v">'+inr(c.e)+'</div></div>'+
+'<div><div class="k">All EMIs / month</div><div class="v">'+inr(oldTot)+' → '+inr(c.tot)+'</div></div>'+
+'<div><div class="k">Left after bills</div><div class="v '+(left<0?'bad':'ok')+'">'+inr(left)+'</div></div>'+
+'<div><div class="k">Debt-free</div><div class="v">'+(c.s.capped?'600+ mo':dt(c.s.m))+'</div><div class="k">now: '+dt(cur.m)+'</div></div>'+
+'<div><div class="k">Total interest + fees</div><div class="v">'+inr(c.cost)+'</div><div class="k">now: '+inr(cur.int)+'</div></div></div></div>';
+var rest=c.kp.slice().sort(function(a,b){return b.r-a.r});
+h+='<div class="card"><b>Your plan</b><ul><li>Apply for about '+inr(c.P)+' at '+rate+'% for '+ten+' months. Prefer a loan with no part-prepayment charge.</li><li>Use it to foreclose, in this order: '+c.cl.slice().sort(function(a,b){return b.r-a.r}).map(function(l){return l.n}).join(', ')+'. Get the foreclosure letters first.</li><li>Keep paying '+(rest.length?rest.map(function(l){return l.n}).join(', ')+' as normal.':'nothing else remains.')+'</li><li>Put every rupee saved each month, plus your '+inr(ex)+' extra, on the highest-rate loan left (the new loan if nothing costs more).</li><li>Do not use the closed cards or lines again, and do not take another loan until you are debt-free.</li></ul></div>';
+}
+$("nlres").innerHTML=h;
+$("nlres").onchange=function(e){var i=e.target.dataset.s;if(i!=null){sel[i]=e.target.checked;scen()}};
+var b=$("usebest");if(b)b.onclick=function(){sel=bm.slice();scen()};
+}
+function chart(a,b){
+var n=Math.max(a.length,b.length),mx=Math.max.apply(null,a.concat(b))||1;
+function pts(s){return s.map(function(v,i){return(40+i/(n-1||1)*510).toFixed(1)+","+(190-v/mx*175).toFixed(1)}).join(" ")}
+var g='<text x="4" y="18" font-size="10" fill="currentColor" opacity=".6">'+inr(mx)+'</text><text x="4" y="192" font-size="10" fill="currentColor" opacity=".6">0</text>'+
+'<text x="40" y="212" font-size="10" fill="currentColor" opacity=".6">now</text><text x="550" y="212" font-size="10" text-anchor="end" fill="currentColor" opacity=".6">'+(n-1)+' mo</text>'+
+'<line x1="40" y1="190" x2="550" y2="190" stroke="currentColor" opacity=".25"/>';
+$("svg").innerHTML=g+'<polyline fill="none" stroke="currentColor" opacity=".5" stroke-width="2" points="'+pts(a)+'"/><polyline fill="none" stroke="var(--ac)" stroke-width="2.5" points="'+pts(b)+'"/>';
+}
+function ideas(left,ex,av,base){
+var hi=loans.slice().sort(function(x,y){return y.r-x.r})[0];
+var hiI=hi.bal*hi.r/1200;
+var li=[];
+li.push('<b>Attack '+hi.n+' first ('+hi.r+'%).</b> It costs about '+inr(hiI)+' in interest every month. Ask for a foreclosure quote; clearing it frees '+inr(hi.emi)+'/month.');
+li.push('<b>Refinance expensive loans.</b> A balance transfer or a new personal loan at 10.5–11.5% for the Bajaj and Cred loans could cut interest. Compare processing fees and foreclosure charges first.');
+li.push('<b>Gold loan: close it early.</b> At 14% on '+inr(loans[4]?loans[4].bal:0)+', redeeming it with a windfall or a cheaper loan also gets your gold back.');
+li.push('<b>Consolidate to one EMI.</b> One longer, lower-rate loan can reduce monthly outgo, but extending tenure raises total interest. Keep paying extra to compensate.');
+li.push('<b>Roll every freed EMI forward.</b> When a loan closes, send that same amount to the next one. The strategy tool above does this for you.');
+li.push('<b>Use lump sums.</b> Put bonuses, tax refunds and any unused gold or savings into prepaying the highest-rate loan. Even ₹25,000 on a 23% loan saves about ₹5,750 a year.');
+li.push('<b>Trim the small stuff.</b> Cutting ₹1,500 from other expenses (subscriptions, eating out) is ₹18,000 a year toward debt.');
+li.push('<b>Grow income.</b> Even ₹5,000 more a month as side income or a raise, sent straight to loans, shortens payoff by months.');
+li.push('<b>Protect yourself.</b> Avoid new credit-card EMIs or loans, keep a small emergency fund (₹20,000 to start), and never miss a due date. It protects your credit score and your refinancing options.');
+if(left<0)li.unshift('<b class="bad">Your monthly budget is negative.</b> Pause extra payments, check the gold loan EMI value, and ask the banks about restructuring or a longer tenure for the lowest-rate loans.');
+else if(base.m-av.m>0)li.unshift('<b class="ok">With '+inr(ex)+' extra you finish '+(base.m-av.m)+' months sooner.</b>');
+$("ideas").innerHTML=li.map(function(x){return"<li>"+x+"</li>"}).join("");
+}
+["inc","rent","oth","ex","nr","nt","nf","nc","wa","wr","wt","wf","wc"].forEach(function(i){$(i).oninput=calc});
+drawLoans();calc();
+if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(function(){})}
+</script>
+</body>
+</html>
